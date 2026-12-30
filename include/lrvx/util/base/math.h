@@ -106,6 +106,8 @@ static inline uint64_t udiv_fast(uint64_t n, const FastDiv64& fd)
 // The magnitude is divided unsigned and the sign reapplied afterwards. Feeding
 // a negative numerator straight into udiv_fast reinterprets it as a huge
 // unsigned value and hands back a large positive quotient instead.
+// The sign goes back on in unsigned arithmetic: INT64_MIN over 1 is INT64_MIN,
+// whose magnitude is not an int64_t.
 static inline int64_t sdiv_round_nearest(int64_t n, const FastDiv64& fd)
 {
   const uint64_t half = fd.d >> 1;
@@ -114,7 +116,7 @@ static inline int64_t sdiv_round_nearest(int64_t n, const FastDiv64& fd)
   const uint64_t magnitude = negative ? (uint64_t)(-(n + 1)) + 1u : (uint64_t)n;
   const uint64_t q = udiv_fast(magnitude + half, fd);
 
-  return negative ? -(int64_t)q : (int64_t)q;
+  return (int64_t)(negative ? 0 - q : q);
 }
 
 // Signed division rounding toward negative infinity, and its mirror rounding
@@ -137,7 +139,7 @@ static inline int64_t sdiv_floor(int64_t n, const FastDiv64& fd)
   const uint64_t magnitude = (uint64_t)(-(n + 1)) + 1u;
   const uint64_t q = udiv_fast(magnitude, fd);
   const bool exact = (q * fd.d) == magnitude;
-  return exact ? -(int64_t)q : -(int64_t)q - 1;
+  return exact ? (int64_t)(0 - q) : (int64_t)(0 - q) - 1;
 }
 
 static inline int64_t sdiv_ceil(int64_t n, const FastDiv64& fd)
@@ -145,7 +147,7 @@ static inline int64_t sdiv_ceil(int64_t n, const FastDiv64& fd)
   if (n < 0)
   {
     const uint64_t magnitude = (uint64_t)(-(n + 1)) + 1u;
-    return -(int64_t)udiv_fast(magnitude, fd);
+    return (int64_t)(0 - udiv_fast(magnitude, fd));
   }
   const uint64_t q = udiv_fast((uint64_t)n, fd);
   const bool exact = (q * fd.d) == (uint64_t)n;
